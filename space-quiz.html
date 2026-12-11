@@ -504,11 +504,30 @@
     let questionIndex = 0;
     let score = 0;
     let answered = false;
+    let missionQuestions = [];
+
+    function shuffleMissionQuestions() {
+      const shuffled = [...questions];
+
+      for (let index = shuffled.length - 1; index > 0; index -= 1) {
+        const randomIndex = Math.floor(Math.random() * (index + 1));
+        [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+      }
+
+      const matchesPreviousOrder = missionQuestions.length === shuffled.length &&
+        missionQuestions.every((question, index) => question === shuffled[index]);
+
+      if (matchesPreviousOrder) {
+        shuffled.push(shuffled.shift());
+      }
+
+      missionQuestions = shuffled;
+    }
 
     function renderQuestion() {
-      const current = questions[questionIndex];
+      const current = missionQuestions[questionIndex];
       answered = false;
-      questionCount.textContent = `${questionIndex + 1} / ${questions.length}`;
+      questionCount.textContent = `${questionIndex + 1} / ${missionQuestions.length}`;
       questionKicker.textContent = `QUESTION ${String(questionIndex + 1).padStart(2, "0")}`;
       questionText.textContent = current.question;
       answersBox.replaceChildren();
@@ -530,7 +549,7 @@
     function selectAnswer(selectedIndex) {
       if (answered) return;
       answered = true;
-      const current = questions[questionIndex];
+      const current = missionQuestions[questionIndex];
       const isCorrect = selectedIndex === current.correct;
       const buttons = [...answersBox.querySelectorAll(".answer")];
       buttons.forEach((button, index) => {
@@ -549,17 +568,17 @@
       if (isCorrect) score += 1;
       scoreCount.textContent = `${score} ✨`;
       const completed = questionIndex + 1;
-      const percent = Math.round(completed / questions.length * 100);
+      const percent = Math.round(completed / missionQuestions.length * 100);
       progressFill.style.width = `${percent}%`;
       progressLabel.textContent = `${percent}%`;
       progressTrack.setAttribute("aria-valuenow", completed);
-      progressTrack.setAttribute("aria-valuetext", `${completed} of ${questions.length} questions completed`);
+      progressTrack.setAttribute("aria-valuetext", `${completed} of ${missionQuestions.length} questions completed`);
 
       feedback.className = `feedback show ${isCorrect ? "good" : "bad"}`;
       document.getElementById("feedback-emoji").textContent = isCorrect ? ["🌟", "🎉", "🚀", "🪄"][Math.floor(Math.random() * 4)] : "🛰️";
       document.getElementById("feedback-title").textContent = isCorrect ? "Brilliant! That's right!" : "Not quite — keep exploring!";
       document.getElementById("feedback-text").textContent = current.fact;
-      nextButton.innerHTML = questionIndex === questions.length - 1
+      nextButton.innerHTML = questionIndex === missionQuestions.length - 1
         ? 'See my results <span aria-hidden="true">✦</span>'
         : 'Next question <span aria-hidden="true">→</span>';
       nextButton.classList.add("show");
@@ -579,7 +598,7 @@
     }
 
     nextButton.addEventListener("click", () => {
-      if (questionIndex < questions.length - 1) {
+      if (questionIndex < missionQuestions.length - 1) {
         questionIndex += 1;
         renderQuestion();
         questionText.focus?.({ preventScroll: true });
@@ -591,11 +610,13 @@
     document.getElementById("restart-button").addEventListener("click", () => {
       questionIndex = 0;
       score = 0;
+      shuffleMissionQuestions();
       scoreCount.textContent = "0 ✨";
       progressFill.style.width = "0";
       progressLabel.textContent = "0%";
       progressTrack.setAttribute("aria-valuenow", "0");
-      progressTrack.setAttribute("aria-valuetext", `0 of ${questions.length} questions completed`);
+      progressTrack.setAttribute("aria-valuemax", missionQuestions.length);
+      progressTrack.setAttribute("aria-valuetext", `0 of ${missionQuestions.length} questions completed`);
       resultView.classList.remove("show");
       quizView.hidden = false;
       renderQuestion();
@@ -623,6 +644,7 @@
     themePreference.addEventListener("change", updateThemeButton);
 
     updateThemeButton();
+    shuffleMissionQuestions();
     renderQuestion();
   </script>
 </body>
