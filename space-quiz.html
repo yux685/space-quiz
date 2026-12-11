@@ -389,6 +389,16 @@
     .final-score { display: inline-flex; align-items: baseline; gap: 6px; margin-top: 24px; border-radius: 17px; padding: 13px 22px; color: var(--accent); background: var(--accent-soft); }
     .final-score strong { font-size: 2rem; }
     .final-score span { color: var(--muted); font-size: .85rem; font-weight: 700; }
+    .answer-review { margin-top: 28px; text-align: left; }
+    .answer-review h3 { margin: 0 0 12px; font-size: 1.15rem; }
+    .review-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .review-item { border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; background: var(--surface); }
+    .review-question { margin: 0 0 8px; color: var(--ink); font-size: .9rem; line-height: 1.45; }
+    .review-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 14px; margin: 0; font-size: .8rem; line-height: 1.45; }
+    .review-details div { min-width: 0; }
+    .review-details dt { color: var(--muted); font-weight: 700; }
+    .review-details dd { margin: 1px 0 0; color: var(--ink); overflow-wrap: anywhere; }
+    .review-match { grid-column: 1 / -1; }
 
     .footer-note { margin: 18px 0 0; color: var(--muted); text-align: center; font-size: .75rem; }
 
@@ -466,9 +476,13 @@
       <div class="result" id="result-view" aria-live="polite">
         <div class="result-emoji" id="result-emoji" aria-hidden="true">🚀</div>
         <p class="eyebrow">Mission complete</p>
-        <h2 id="result-title">Stellar work!</h2>
+        <h2 id="result-title" tabindex="-1">Stellar work!</h2>
         <p class="result-copy" id="result-copy"></p>
         <div class="final-score"><strong id="final-score">0</strong><span>/ 10 correct</span></div>
+        <section class="answer-review" aria-labelledby="review-heading">
+          <h3 id="review-heading">Answer review</h3>
+          <ol class="review-list" id="review-list"></ol>
+        </section>
         <button class="restart-button show" id="restart-button" type="button">Fly another mission <span aria-hidden="true">↻</span></button>
       </div>
     </section>
@@ -504,6 +518,7 @@
     let questionIndex = 0;
     let score = 0;
     let answered = false;
+    let selectedAnswers = Array(questions.length).fill(null);
 
     function renderQuestion() {
       const current = questions[questionIndex];
@@ -530,6 +545,7 @@
     function selectAnswer(selectedIndex) {
       if (answered) return;
       answered = true;
+      selectedAnswers[questionIndex] = selectedIndex;
       const current = questions[questionIndex];
       const isCorrect = selectedIndex === current.correct;
       const buttons = [...answersBox.querySelectorAll(".answer")];
@@ -575,7 +591,37 @@
       document.getElementById("result-title").textContent = title;
       document.getElementById("result-emoji").textContent = emoji;
       document.getElementById("result-copy").textContent = `You answered ${score} out of 10 questions correctly. ${score >= 7 ? "Your space knowledge is shining bright!" : "Every great explorer learns something new on every mission!"}`;
-      document.getElementById("restart-button").focus({ preventScroll: true });
+      const reviewList = document.getElementById("review-list");
+      reviewList.replaceChildren();
+      questions.forEach((question, index) => {
+        const selectedIndex = selectedAnswers[index];
+        const isCorrect = selectedIndex === question.correct;
+        const item = document.createElement("li");
+        item.className = "review-item";
+        const prompt = document.createElement("h4");
+        prompt.className = "review-question";
+        prompt.textContent = `${index + 1}. ${question.question}`;
+        const details = document.createElement("dl");
+        details.className = "review-details";
+        const entries = [
+          { label: "Your answer", value: question.answers[selectedIndex] },
+          { label: "Correct answer", value: question.answers[question.correct] },
+          { label: "Result", value: isCorrect ? "Correct — your answer matches." : "Incorrect — your answer does not match." }
+        ];
+        entries.forEach(({ label, value }, detailIndex) => {
+          const pair = document.createElement("div");
+          if (detailIndex === 2) pair.className = "review-match";
+          const term = document.createElement("dt");
+          term.textContent = label;
+          const description = document.createElement("dd");
+          description.textContent = value;
+          pair.append(term, description);
+          details.append(pair);
+        });
+        item.append(prompt, details);
+        reviewList.append(item);
+      });
+      document.getElementById("result-title").focus({ preventScroll: true });
     }
 
     nextButton.addEventListener("click", () => {
@@ -591,6 +637,7 @@
     document.getElementById("restart-button").addEventListener("click", () => {
       questionIndex = 0;
       score = 0;
+      selectedAnswers = Array(questions.length).fill(null);
       scoreCount.textContent = "0 ✨";
       progressFill.style.width = "0";
       progressLabel.textContent = "0%";
